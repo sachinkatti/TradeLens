@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="TradeLens.API/TradeLens.API.csproj" />
+  <Project Path="TradeLens.Application/TradeLens.Application.csproj" />
+  <Project Path="TradeLens.Domain/TradeLens.Domain.csproj" />
+  <Project Path="TradeLens.Infrastructure/TradeLens.Infrastructure.csproj" />
+  <Project Path="TradeLens.Tests/TradeLens.Tests.csproj" Id="b94a9754-6e91-40c6-9282-d749d092baa8" />
+  <Project Path="TradeLens.UI/tradelens.ui.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+</Solution>
