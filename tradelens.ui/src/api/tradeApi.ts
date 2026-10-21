@@ -1,9 +1,5 @@
-import axios from "axios";
+import { api } from "./client";
 import type { Trade } from "../types/trade";
-
-const api = axios.create({
-    baseURL: "http://localhost:5207/api",
-});
 
 export const getTrades = async (): Promise<Trade[]> =>
     (await api.get<Trade[]>("/trades")).data;

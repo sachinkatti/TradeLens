@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getErrorMessage } from "../api/client";
 import { getR1Picks } from "../api/signalApi";
-import type { ScanResult } from "../types/signal";
 
 const fmtDate = (d: string) =>
     new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -8,26 +8,10 @@ const fmtDate = (d: string) =>
 const inr = (n: number) => n.toLocaleString("en-IN");
 
 export default function R1Panel() {
-    const [data, setData] = useState<ScanResult | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-
-    const load = async () => {
-        setLoading(true);
-        setError("");
-        try {
-            setData(await getR1Picks());
-        } catch (e) {
-            const msg = (e as { response?: { data?: { message?: string } } }).response?.data?.message;
-            setError(msg ?? "Could not load the scan. Is the API running?");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        load();
-    }, []);
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+        queryKey: ["r1-picks"],
+        queryFn: getR1Picks,
+    });
 
     return (
         <div className="card">
@@ -41,14 +25,15 @@ export default function R1Panel() {
                         </span>
                     )}
                 </div>
-                <button className="btn btn-primary" onClick={load} disabled={loading}>
-                    {loading ? "Loading..." : "Refresh"}
+                <button className="btn btn-primary" onClick={() => refetch()} disabled={isFetching}>
+                    {isFetching ? "Loading..." : "Refresh"}
                 </button>
             </div>
 
-            {error && <p className="error">{error}</p>}
+            {isLoading && <p>Loading the latest NSE data...</p>}
+            {isError && <p className="error">{getErrorMessage(error)}</p>}
 
-            {data && data.stocks.length === 0 && !error && (
+            {data && data.stocks.length === 0 && (
                 <p className="empty">No stock closed above R1 with a strong green candle in this session.</p>
             )}
 

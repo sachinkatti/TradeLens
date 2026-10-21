@@ -1,10 +1,5 @@
-import axios from "axios";
+import { api } from "./client";
 import type { ScanResult, StockSignal } from "../types/signal";
-
-const api = axios.create({
-    baseURL: "http://localhost:5207/api",
-    timeout: 90000,   // the first call downloads two NSE files
-});
 
 export const getR1Picks = async (): Promise<ScanResult> =>
     (await api.get<ScanResult>("/signals/r1-breakouts")).data;
