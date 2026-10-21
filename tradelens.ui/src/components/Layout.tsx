@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../auth/useAuth";
 import { useTheme } from "../hooks/useTheme";
 
 const links = [
@@ -11,6 +12,7 @@ const links = [
 
 export default function Layout() {
     const { theme, toggle } = useTheme();
+    const { user, logout } = useAuth();
 
     return (
         <div className="shell">
@@ -34,9 +36,13 @@ export default function Layout() {
             <div className="main">
                 <header className="topbar">
                     <span className="sub">Trading Journal &amp; Analytics</span>
-                    <button className="btn btn-ghost" onClick={toggle}>
-                        {theme === "light" ? "Dark mode" : "Light mode"}
-                    </button>
+                    <div className="topbar-right">
+                        <span className="sub">{user?.fullName}</span>
+                        <button className="btn btn-ghost" onClick={toggle}>
+                            {theme === "light" ? "Dark mode" : "Light mode"}
+                        </button>
+                        <button className="btn btn-ghost" onClick={() => logout()}>Logout</button>
+                    </div>
                 </header>
                 <main className="content">
                     <Outlet />   {/* the current page appears here */}

@@ -348,3 +348,68 @@ tr:hover td {
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Login and register ---------- */
+.center-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+}
+
+.auth-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+}
+
+    .auth-card h1 {
+        font-size: 26px;
+        color: var(--primary);
+        margin-bottom: 4px;
+    }
+
+    .auth-card > .sub {
+        display: block;
+        margin-bottom: 20px;
+    }
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+    .auth-form .btn {
+        width: 100%;
+    }
+
+.auth-switch {
+    margin: 16px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.hint {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}

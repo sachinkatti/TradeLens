@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TradeLens.Application;
 
 namespace TradeLens.API
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class SignalsController : ControllerBase

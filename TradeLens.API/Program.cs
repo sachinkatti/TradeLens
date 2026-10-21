@@ -1,9 +1,16 @@
 using System.Net;
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Events;
 using TradeLens.API;
 using TradeLens.Application;
+using TradeLens.Domain;
 using TradeLens.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,12 +32,83 @@ builder.Services.AddControllers();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
+// JWT settings (key comes from User Secrets in development)
+var jwt = new JwtSettings
+{
+    Key = builder.Configuration["Jwt:Key"] ?? string.Empty,
+    Issuer = builder.Configuration["Jwt:Issuer"] ?? "TradeLens",
+    Audience = builder.Configuration["Jwt:Audience"] ?? "TradeLens.UI",
+    AccessTokenMinutes = builder.Configuration.GetValue("Jwt:AccessTokenMinutes", 15),
+    RefreshTokenDays = builder.Configuration.GetValue("Jwt:RefreshTokenDays", 7)
+};
+if (jwt.Key.Length < 32)
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. Add it in User Secrets (see the Phase 1 setup steps).");
+builder.Services.AddSingleton(jwt);
+
 // Database
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+// Identity (users, roles, password hashing, lockout)
+builder.Services.AddIdentityCore<ApplicationUser>(o =>
+{
+    o.User.RequireUniqueEmail = true;
+    o.Password.RequiredLength = 8;
+    o.Password.RequireDigit = true;
+    o.Password.RequireLowercase = true;
+    o.Password.RequireUppercase = true;
+    o.Password.RequireNonAlphanumeric = false;
+    o.Lockout.AllowedForNewUsers = true;
+    o.Lockout.MaxFailedAccessAttempts = 5;
+    o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+})
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>();
+
+// JWT authentication
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;   // keep claim names exactly as in the token ("sub", "role")
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
+builder.Services.AddAuthorization();
+
+// Rate limit: 10 sign-in style requests per minute per IP address
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
+// Auth services
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddHostedService<IdentitySeedService>();
 
 // Trades
 builder.Services.AddScoped<ITradeRepository, TradeRepository>();
@@ -80,8 +158,8 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();   // all builder.Services lines must stay above this line
 
-app.UseExceptionHandler();        // must be first, so it catches errors from everything below
-app.UseSerilogRequestLogging();   // one clean log line per request
+app.UseExceptionHandler();        // first, so it catches errors from everything below
+app.UseSerilogRequestLogging();
 
 if (app.Environment.IsDevelopment())
 {
@@ -89,7 +167,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("ui");
-app.UseAuthorization();
+app.UseRateLimiter();
+app.UseAuthentication();          // who are you? (reads the token)
+app.UseAuthorization();           // are you allowed? ([Authorize])
 app.MapControllers();
 
 app.Run();
