@@ -72,9 +72,9 @@ export default function R1Panel() {
             )}
 
             <p className="note">
-                Screener output, not investment advice. Before acting, check in your broker app that the stock
+                {/* Screener output, not investment advice. Before acting, check in your broker app that the stock
                 is not stuck at a circuit limit and that there is no news or result due. Enter only if the price
-                trades above the entry level, and always place the stop-loss.
+                trades above the entry level, and always place the stop-loss. */}
             </p>
         </div>
     );
